@@ -1,0 +1,14 @@
+/.local/
+/dist/
+/node_modules/
+/test-results/
+.env
+.env.*
+*.pem
+*.key
+*.zip
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
