@@ -181,3 +181,42 @@ header{height:auto;flex-wrap:wrap;padding:.7em 3% 0;gap:.4em}nav{order:3;width:1
 .record .letters b{width:6.35vh}
 }
 @media(max-width:780px){.cover:last-child{grid-column:1/-1;aspect-ratio:1.8}.cover:last-child .poster{background-position:center 36%}.cover:last-child strong{width:35%}.cover:last-child .coverText{padding-bottom:4%}.hub>.primary{font-size:.8em;white-space:nowrap}.intro{pointer-events:auto}}
+
+/* Keep controls reachable on narrow screens and with long competitor names. */
+@media(max-width:780px){
+ .brand{font-size:clamp(16px,5vw,21px)}
+ .tools{gap:.24rem}
+ .matchbar h2{font-size:1.08rem;flex:none}
+ .matchbar .tools{flex:none}
+ .matchbar .tools button{padding:.42em}
+ .scores>div{gap:.32em}
+ .scores span,.logs article,.records button,.suspects button,.choices button,.assets>*{min-width:0;overflow-wrap:anywhere}
+ .logs{display:grid;grid-template-columns:1fr}
+ .land{height:auto;min-height:11em}
+ .land h2{font-size:1.7em}
+ .portfolio h2{font-size:1.45em}
+ .auction{flex-direction:column}
+ .row>label{min-width:0}
+ .setup aside input,.setup aside select{padding-inline:.5em}
+ .wordboard .spread h3{font-size:1.05rem}
+ .wordboard .spread button{white-space:nowrap}
+ .keys button{min-height:40px}
+ .matchbar time:empty{display:none}
+}
+@media(max-width:370px){
+ .tools button{padding:.35em}
+ .matchbar{gap:.2em}
+ .matchbar h2{font-size:1rem}
+ .assets{grid-template-columns:1fr}
+ .records{grid-template-columns:1fr}
+ .scores>div{font-size:.9rem}
+ .letters>div{gap:.25em}
+ .row{gap:.42em}
+}
+@media(min-width:781px) and (max-width:930px){
+ header{font-size:.86rem}
+ nav{gap:1.2em}
+ .tactics{grid-template-columns:minmax(0,1fr) 18em}
+ .setup aside{padding:1.25em}
+ .matchbar h2{white-space:nowrap}
+}

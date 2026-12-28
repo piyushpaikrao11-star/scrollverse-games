@@ -1,6 +1,10 @@
 const main=$('main'),modal=$('dialog'),header=$('header')
-const loadData=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('sv2'+key))??fallback}catch{return fallback}}
-const save=(k,v)=>{try{localStorage.setItem('sv2'+k,JSON.stringify(v))}catch{tip('Storage unavailable • session only')}}
+main.addEventListener('input',e=>{
+ if(e.target.id==='notes' && active() && !cpu()){
+  player().notes=e.target.value
+  save('match',match)
+ }
+})
 prefs=loadData('prefs',{sound:true,music:false,names:['Player 1','Computer'],mode:0})
 historyLog=loadData('records',[])
 let current,botTimer,audioCtx,musicStep=0,tipTimer
@@ -22,7 +26,7 @@ const tool=(k,cmd,title)=>btn(icon(k),cmd,'tool',false,title)
 function nav(){
  document.body.classList.toggle('record',!!prefs.record&&active())
  document.body.classList.toggle('still',!!prefs.still)
- header.innerHTML=btn('<img src="art/logo.svg"><span>ScrollVerse<small>Games</small></span>','home','brand')+'<nav>'+['Home','Games','Leaderboard','How to Play','About'].map((x,i)=>btn((i<4?icon(['home','games','cup','book'][i]):'')+x,['home','games','stats','help','about'][i],view===['home','details'][i]?'chosen':'')).join('')+'</nav><div class="tools">'+tool(prefs.mute?'mute':'sound','mute','Toggle all audio')+tool('settings','settings','Settings')+tool('full','full','Full screen')+'</div>'
+ header.innerHTML=btn('<img src="art/logo.svg" alt=""><span>ScrollVerse<small>Games</small></span>','home','brand')+'<nav>'+['Home','Games','Leaderboard','How to Play','About'].map((x,i)=>btn((i<4?icon(['home','games','cup','book'][i]):'')+x,['home','games','stats','help','about'][i],view===['home','details'][i]?'chosen':'')).join('')+'</nav><div class="tools">'+tool(prefs.mute?'mute':'sound','mute','Toggle all audio')+tool('settings','settings','Settings')+tool('full','full','Full screen')+'</div>'
 }
 function screen(v,html){
  view=v;nav();document.body.dataset.view=v;main.innerHTML=html;scrollTo(0,0)
@@ -125,7 +129,7 @@ function finish(){
  historyLog.unshift(row);save('records',historyLog);save('match',null)
  screen('result','<div class="sparks '+(lost?'loss':'')+'" aria-hidden="true">'+Array.from({length:38},(_,i)=>'<i style="left:'+((i*47)%100)+'%;animation-delay:-'+(i%10)*.6+'s"></i>').join('')+'</div><section class="panel result '+(lost?'loss':'')+'"><div class="trophy">'+icon(lost?'games':'cup')+'</div><small>'+game.name+' • Final report</small><h1>'+title+'</h1>'+scores(m,true)+'<p>'+game.report(m)+'</p><div class="row">'+btn(icon('play')+' Replay','replay','primary')+btn(icon('copy')+' Copy summary','copy')+btn('Home','home')+'</div><div class="logs">'+m.players.map((p,i)=>'<article><h3>'+esc(m.names[i])+'</h3>'+p.log.map(l=>'<p>'+esc(l)+'</p>').join('')+'</article>').join('')+'</div></section>');tone(lost?'loss':'win')
 }
-function clock(){if($('time'))$('time').textContent=prefs.timer?new Date(match.duration*1000).toISOString().slice(14,19):''}
+function clock(){if($('time'))$('time').textContent=prefs.timer?Math.floor(match.duration/60)+':'+String(match.duration%60).padStart(2,'0'):''}
 setInterval(()=>{if(active()&&!document.hidden&&!modal.open){match.duration++;clock()}},1000)
 function help(){
  popup('<h2>How to play</h2><p>Choose a game and configure a match. For external AI, copy the current state into your conversation and enter the response manually. Private screens rely on fair handoffs. Local files are inspectable.</p>'+(current?[current]:order).map(k=>'<details '+(current?'open':'')+'><summary>'+games[k].name+'</summary><p>'+games[k].rules+'</p></details>').join(''))
@@ -136,7 +140,7 @@ function stats(){
  let key=JSON.stringify([x.id,name]),r=rows[key]??={name,id:x.id,best:-Infinity,W:0,L:0,D:0,N:0}
  r.best=Math.max(r.best,x.points[i]);r.N++;if(x.names.length===2)r[x.w<0?'D':x.w===i?'W':'L']++
  })
- popup('<h2>Local leaderboard</h2>'+(historyLog.length?order.map(k=>Object.values(rows).filter(r=>r.id===k).sort((a,b)=>b.best-a.best).map((r,i)=>(i?'':'<h3>'+games[k].name+'</h3>')+'<p>'+esc(r.name)+' • Best '+r.best.toLocaleString()+' • '+r.N+' played • '+r.W+'W '+r.L+'L '+r.D+'D</p>').join('')).join('')+'<h2>Match history</h2>'+historyLog.map(r=>'<p>'+r.date+' • '+games[r.id].name+'<br>'+r.names.map((n,i)=>esc(n)+' '+r.points[i]).join(' vs ')+' • '+(r.w<0?'Draw':r.names.length===1?'Solo':esc(r.names[r.w])+' won')+'</p>').join(''):'<p>Finish a match to record your first score.</p>'))
+ popup('<h2>Local leaderboard</h2>'+(historyLog.length?order.map(k=>Object.values(rows).filter(r=>r.id===k).sort((a,b)=>b.best-a.best).map((r,i)=>(i?'':'<h3>'+games[k].name+'</h3>')+'<p>'+esc(r.name)+' • Best '+r.best.toLocaleString()+' • '+r.N+' played • '+r.W+'W '+r.L+'L '+r.D+'D</p>').join('')).join('')+'<h2>Match history</h2>'+historyLog.map(r=>'<p>'+esc(r.date)+' • '+games[r.id].name+'<br>'+r.names.map((n,i)=>esc(n)+' '+r.points[i]).join(' vs ')+' • '+(r.w<0?'Draw':r.names.length===1?'Solo':esc(r.names[r.w])+' won')+'</p>').join(''):'<p>Finish a match to record your first score.</p>'))
 }
 function settings(){
  popup('<h2>Settings</h2>'+Object.entries({mute:'Mute all audio',sound:'Sound effects',music:'Ambient music',timer:'Match timer',still:'Reduced motion',record:'Recording layout'}).map(([k,l])=>'<label class="switch">'+l+'<input type="checkbox" data-pref="'+k+'" '+(prefs[k]?'checked':'')+'></label>').join('')+btn('Reset local data','reset'))
@@ -146,7 +150,7 @@ async function full(){try{if(document.fullscreenElement)await document.exitFulls
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return
  const [cmd,v]=b.dataset.do.split(':')
- if(cmd==='act'){if(active()&&!cpu()&&!match.handoff&&!match.pause)run(v);return}
+ if(cmd==='act'){b.blur();if(active()&&!cpu()&&!match.handoff&&!match.pause)run(v);return}
  tone()
  switch(cmd){
  case 'close':modal.close();break
@@ -154,7 +158,7 @@ document.addEventListener('click',async e=>{
  if(active()){if(!confirm('Abandon this match? Progress will be lost.'))return;clearTimeout(botTimer);save('match',null)}
  home();if(cmd==='games')$('.covers').scrollIntoView({block:'center'});break
  case 'open':details(v);break
- case 'resume':match=loadData('match');theme(match.id);view='play';ui={};if(match.mode>1&&game.private&&!match.pause)match.handoff=true;render();break
+ case 'resume':match=loadData('match');if(!match){home();tip('Saved match unavailable');break}theme(match.id);view='play';ui={};if(match.mode>1&&game.private&&!match.pause)match.handoff=true;render();break
  case 'start':if(!loadData('match')||confirm('Replace your saved match?'))start();break
  case 'replay':details(current);start();break
  case 'reveal':match.handoff=false;render();break
@@ -176,6 +180,7 @@ document.addEventListener('error',e=>{
  if(e.target instanceof HTMLImageElement){const el=e.target;el.replaceWith(document.createTextNode(el.alt||el.closest('[title]')?.title||'◇'))}
 },true)
 document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.closest('button')&&e.target.matches(':focus-visible'))return
  if(!active()||modal.open||cpu()||match.handoff||match.pause||current!=='decode'||e.ctrlKey||e.metaKey||e.altKey)return
  if(/^[a-z]$|^Enter$|^Backspace$/i.test(e.key)){e.preventDefault();run(e.key.toUpperCase())}
 })

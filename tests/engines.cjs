@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert').strict
-let source=['core','words',...fs.readdirSync('games').map(x=>'games/'+x.slice(0,-3))].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')
+let source=['core','words','storage',...fs.readdirSync('games').map(x=>'games/'+x.slice(0,-3))].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n')
 eval(source+';\n('+suite.toString()+')()')
 function suite(){
 console.log(dictionary.size,Object.values(pool).flat().length)
@@ -8,7 +8,7 @@ assert.equal(feedback('LEVEL','LLLLE'),'21001')
 let count=0
 function init(k,scenario=0,diff=1,mode=0,seed=55){
  game=games[k];ui={}
- let m=match={id:k,mode,scenario,diff,seed,round:1,rounds:k==='decode'?5:10,turn:0,players:Array.from({length:mode===1?1:2},()=>({score:0,log:[]}))}
+ let m=match={id:k,mode,names:mode===1?['A']:['A','B'],duration:0,scenario,diff,seed,round:1,rounds:k==='decode'?5:k==='tycoon'?10:1,turn:0,players:Array.from({length:mode===1?1:2},()=>({score:0,log:[]}))}
  game.init(m,rng(seed));return m
 }
 for(let k of order)for(let s=0;s<games[k].options.length;s++)for(let d=0;d<3;d++)for(let mode=0;mode<5;mode++){
@@ -16,7 +16,7 @@ for(let k of order)for(let s=0;s<games[k].options.length;s++)for(let d=0;d<3;d++
  let m=init(k,s,d,mode,1+mode*93+d*8+s),n=0
  while(!m.end){
  if(m.pause){m.pause=null;m.round++;game.next(m)}
- let p=player(),v=game.bot(m,p)
+ assert.ok(validMatch(JSON.parse(JSON.stringify(m))),k+' save invalid');let p=player(),v=game.bot(m,p)
  assert.ok(game.state(m,p));assert.ok(game.draw(m,p))
  assert.equal(game.act(m,p,v),undefined,k+' '+v)
  if(k==='tycoon')assert.ok(p.cash>=0)
@@ -48,5 +48,5 @@ m=init('tycoon');m.round=3;game.act(m,player(),'bid'+(m.min+1000));game.act(m,pl
 m=init('decode');let attempt=Object.values(pool).flat().filter(w=>w.length===5&&w!==m.answer)
 for(let i=0;i<6;i++)game.act(m,player(),attempt[i])
 assert.equal(m.players[0].score,0);assert.equal(m.turn,1);assert.equal(player().rows.length,0)
-console.log(count+' complete simulated matches plus edge cases passed')}
+assert.equal(count,234);assert.equal(dictionary.size,40599);assert.equal(validMatch({...m,id:'unknown'}),false);console.log(count+' complete simulated matches plus edge cases passed')}
 

@@ -1,14 +1,17 @@
 const {chromium}=require(process.env.PW_PATH||'playwright-core')
+const assert=require('node:assert/strict')
+const dir=process.env.CAPTURE_DIR||'test-results'
+require('fs').mkdirSync(dir,{recursive:true})
 const url=require('url').pathToFileURL(process.cwd()+'/index.html').href
 ;(async()=>{
- const browser=await chromium.launch({channel:'msedge',headless:true})
+ const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true})
  try{
  let p=await browser.newPage({viewport:{width:1440,height:900}})
- p.on('pageerror',e=>console.log('ERROR',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
- p.setDefaultTimeout(3000)
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('requestfailed',r=>errors.push(r.url()))
+ p.setDefaultTimeout(8000)
  await p.context().setOffline(true)
  await p.goto(url)
- let click=v=>p.locator('[data-do="'+v+'"]').first().click(),snap=async n=>{await p.waitForTimeout(520);await p.screenshot({path:'shots/'+n+'.jpg',quality:92,fullPage:true})}
+ let click=v=>p.locator('[data-do="'+v+'"]').first().click(),snap=async n=>{await p.waitForTimeout(520);await p.screenshot({path:dir+'/'+n+'.jpg',quality:92,fullPage:true})}
  await snap('home')
  await p.setViewportSize({width:1920,height:1080})
  await snap('home-hd')
@@ -17,7 +20,7 @@ const url=require('url').pathToFileURL(process.cwd()+'/index.html').href
  await click('open:'+k)
  if(k==='decode')await snap('setup')
  await click('start')
- if(k==='decode')await p.keyboard.type('STONE').then(()=>p.keyboard.press('Enter'))
+ if(k==='decode')await p.keyboard.type(await p.evaluate(()=>match.answer==='STONE'?'PLANT':'STONE')).then(()=>p.keyboard.press('Enter'))
  if(k==='checkmate')await click('act:s49')
  if(k==='blackfile')await click('act:e0')
  if(k==='survival'){await click('act:b3');await click('act:b1');await click('act:b2');await snap('pack');await click('act:go')}
@@ -27,6 +30,11 @@ const url=require('url').pathToFileURL(process.cwd()+'/index.html').href
   await p.setViewportSize({width:390,height:844})
  console.log(k,await p.evaluate(()=>document.body.scrollWidth))
  await snap(k+'-mobile')
+ for(const width of [320,360,390,768,820]){
+  await p.setViewportSize({width,height:844})
+  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
+  if(overflow>0)errors.push(k+' overflow '+overflow+' at '+width)
+ }
  await p.setViewportSize({width:1920,height:1080})
  await p.evaluate(()=>{clearTimeout(botTimer);let n=0;while(active()&&n++<250){if(match.pause){match.pause=null;match.round++;game.next(match)}run(game.bot(match,player()));clearTimeout(botTimer)}if(active())throw Error('Match stuck')})
  await snap(k+'-result')
@@ -34,7 +42,6 @@ const url=require('url').pathToFileURL(process.cwd()+'/index.html').href
  }
  await p.setViewportSize({width:390,height:844});await snap('home-mobile')
  await p.setViewportSize({width:1366,height:768})
- const assert=require('node:assert/strict')
  await click('stats');assert.ok((await p.locator('dialog').innerText()).includes('Match history'));await click('close')
  await click('mute');await p.reload();assert.ok(await p.evaluate(()=>prefs.mute))
  await click('open:decode');await p.selectOption('#mode',{label:'Human vs External AI'});await click('start')
@@ -64,16 +71,27 @@ const url=require('url').pathToFileURL(process.cwd()+'/index.html').href
  await click('home');await click('open:survival');await p.selectOption('#mode',{label:'Single Player'});await click('start');await click('act:go')
  while(await p.evaluate(()=>active()))await click('act:1')
  await click('home');await click('settings');await p.locator('[data-pref=still]').uncheck();await click('close');await click('open:checkmate');await click('start');await p.waitForTimeout(1500)
- await click('act:s49');await click('act:49-41');await p.waitForTimeout(1200)
+ await click('act:s49');await click('act:49-41');await p.locator('.matchbar strong').filter({hasText:'Turn 3 /'}).waitFor()
  assert.equal(await p.evaluate(()=>match.round),3)
  await snap('tactics-live')
  await click('home');await click('open:decode');await click('start');await p.waitForTimeout(1450)
  await p.keyboard.type(await p.evaluate(()=>match.answer));await p.keyboard.press('Enter')
- await p.waitForFunction(()=>view==='result',null,{timeout:12000})
+ await p.locator('.result').waitFor({timeout:12000})
  await snap('victory')
- await click('home');await click('open:tycoon');await click('start');await p.waitForTimeout(1450);await click('act:buy0');await p.waitForTimeout(1350)
+ await click('home');await click('open:tycoon');await click('start');await p.waitForTimeout(1450);await click('act:buy0');await p.locator('.matchbar strong').filter({hasText:'Round 2 /'}).waitFor();await p.waitForTimeout(550)
  await snap('portfolio')
  await click('home');await click('open:survival');await click('start');await p.waitForTimeout(1450);await click('act:go');await click('act:0');await snap('consequence')
+ await click('home')
+ await p.evaluate(()=>{localStorage.setItem('sv2records','[null,{}]');localStorage.setItem('sv2match','{"id":"invalid"}');localStorage.setItem('sv2prefs','{"mode":99}')})
+ await p.reload()
+ assert.equal(await p.locator('.cover').count(),5)
+ assert.equal(await p.locator('[data-do=resume]').count(),0)
+ await click('open:blackfile');await p.fill('#one','<b>name</b>');await click('start')
+ await p.waitForTimeout(1500)
+ assert.equal(await p.locator('.scores span').first().textContent(),'<b>name</b>')
+ await p.fill('#notes','<test> & notes');await p.reload();await click('resume')
+ assert.equal(await p.inputValue('#notes'),'<test> & notes')
+ assert.deepEqual(errors,[])
  console.log('UI checks completed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
