@@ -4,12 +4,12 @@ All shipped assets are local. No font files, third-party game imagery, samples o
 
 | Files | Creator and source | Rights and credit |
 |---|---|---|
-| art/hero.jpg, decode.jpg, blackfile.jpg, checkmate.jpg, survival.jpg, tycoon.jpg | OpenAI built-in image generation, commissioned in this session | Generated output under the applicable OpenAI terms. No external stock attribution. |
+| art/hero.jpg, decode.jpg, blackfile.jpg, checkmate.jpg, survival.jpg, tycoon.jpg | OpenAI built-in image generation, created for ScrollVerse Games | Generated output under the applicable OpenAI terms. No external stock attribution. |
 | art/case0–2.jpg, p0–3.jpg, scene0–2.jpg, field.jpg | Same tool, fictional scenes and portraits | Same output terms |
 | art/i0–4.jpg, i5–9.jpg, i10–15.jpg, t0–3.jpg | Same tool, unit, equipment, business and terrain atlases | Same output terms |
-| art/logo.svg, core.js icons and game marks, CSS effects, app.js synthesized audio | Original work in this session | Same output terms. System fonts use local browser fallbacks. |
+| art/logo.svg, core.js icons and game marks, CSS effects, app.js synthesized audio | Original project work | Same output terms. System fonts use local browser fallbacks. |
 | words.js | Filtered English list, [an-array-of-english-words 2.0.0](https://www.npmjs.com/package/an-array-of-english-words/v/2.0.0), Zeke Sikelianos, derived from [Letterpress Words](https://github.com/lorenbrichter/Words) | MIT. Preserve Dictionary-LICENSE.txt. Upstream list marked CC0. |
-| shots/*.jpg | Local Edge captures of this build | Same project assets |
+| shots/*.jpg | Local Chromium browser captures | Same project assets |
 
 [OpenAI Terms of Use, ownership of content](https://openai.com/policies/terms-of-use/). Output rights are subject to applicable law and the terms of the account. Generated art can resemble other output. This register provides provenance and does not certify exclusivity or trademark clearance. The reference board guided composition only.
 
